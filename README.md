@@ -6,6 +6,8 @@
 
 > **8 GB 显存实测提速**：在 8 GB 显卡上直接跑 IndexTTS-2，常因 `qwen_emo` 与 `w2v-bert` 挤占显存导致共享内存换页，单句耗时飙至 **150–170 秒**。本软件在 `low_vram_mode: auto` 下自动将这两部分辅助模块卸载到 CPU，让 `GPT + S2Mel + BigVGAN` 主干常驻显存，单句推理耗时可降至 **~8 秒**。
 
+![IndexTTS-2 情绪配音工坊界面预览](./docs/preview.jpg)
+
 ---
 
 ## ✨ 为什么用它？

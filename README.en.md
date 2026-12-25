@@ -6,6 +6,8 @@ A sleek, 100% offline desktop voiceover workbench for **IndexTTS-2** — crafted
 
 > **8 GB VRAM Speedup:** Running IndexTTS-2 directly on an 8 GB GPU (e.g. RTX 3070 / 4060 / 5060) often triggers PCIe shared-memory paging, slowing generation to **150–170s** per clip. With `low_vram_mode: auto`, auxiliary models (`qwen_emo` & `w2v-bert`) are automatically offloaded to CPU so `GPT + S2Mel + BigVGAN` stay 100% in VRAM — cutting synthesis time down to **~8 seconds**.
 
+![IndexTTS-2 Emotion Studio UI Preview](./docs/preview.jpg)
+
 ---
 
 ## ✨ Highlights
