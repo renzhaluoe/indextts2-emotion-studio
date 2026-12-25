@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IndexTTS-2 情绪配音工坊 · Emotion Studio</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Studio Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+            <rect x="4" y="13" width="3.2" height="6" rx="1.6" fill="currentColor" opacity="0.65"/>
+            <rect x="9.5" y="8" width="3.2" height="16" rx="1.6" fill="currentColor"/>
+            <rect x="15" y="4" width="3.2" height="24" rx="1.6" fill="#f3a85c"/>
+            <rect x="20.5" y="9.5" width="3.2" height="13" rx="1.6" fill="currentColor"/>
+            <rect x="26" y="13" width="3.2" height="6" rx="1.6" fill="currentColor" opacity="0.65"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">IndexTTS-2 <span class="brand-sub">情绪配音工坊</span></h1>
+          <div class="brand-meta" id="gpuMeta">正在检测本地显卡与环境…</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="status-pill" id="envPill" title="点击打开环境向导与显存设置">
+          <span class="dot" id="envDot"></span>
+          <span id="envPillText">环境体检中</span>
+        </button>
+        <button class="btn btn-ghost" id="btnFreeVram" title="结束后台推理进程，立即清空 GPU 显存">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M10 2.5v5.5M5.6 5.2a6.5 6.5 0 1 0 8.8 0" stroke-linecap="round"/></svg>
+          <span>释放显存</span>
+        </button>
+        <button class="btn btn-ghost" id="btnOpenOut" title="在资源管理器中打开 outputs 目录">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2.5 5.5A1.5 1.5 0 0 1 4 4h3.5l1.6 1.8H16a1.5 1.5 0 0 1 1.5 1.5v7.2A1.5 1.5 0 0 1 16 16H4a1.5 1.5 0 0 1-1.5-1.5V5.5Z"/></svg>
+          <span>输出目录</span>
+        </button>
+        <button class="btn btn-subtle" id="btnSettings">
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2M10 15.5v2M3.5 10h2M14.5 10h2M5.2 5.2l1.4 1.4M13.4 13.4l1.4 1.4M14.8 5.2l-1.4 1.4M6.6 13.4l-1.4 1.4" stroke-linecap="round"/></svg>
+          <span>环境向导</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Non-blocking Setup Reminder Banner -->
+    <section class="setup-banner hidden" id="setupBanner">
+      <div class="setup-banner-left">
+        <span class="banner-badge">首次使用引导</span>
+        <span id="setupBannerMsg">尚未检测到完整模型或推理环境，可一键扫描本机 ComfyUI 或直接下载权重。</span>
+      </div>
+      <button class="btn btn-accent btn-sm" id="btnBannerFix">一键配置 / 下载权重</button>
+    </section>
+
+    <!-- Main 2-Column Mastering Workspace -->
+    <main class="workspace">
+      <!-- Left Stage: Voice Cast + Script + Emotion Mixer -->
+      <section class="stage-left">
+        <!-- 1. Voice Cast Strip -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">角色音色库</h2>
+              <p class="panel-hint">免填参考原文 · 支持直接裁剪 MP4 / MP3 / M4A / WAV 干声</p>
+            </div>
+            <button class="btn btn-subtle btn-sm" id="btnAddRefTop">+ 导入 / 裁剪角色</button>
+          </div>
+          <div class="voice-strip" id="voiceStrip"></div>
+        </div>
+
+        <!-- 2. Script Composer -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">台词编排</h2>
+              <p class="panel-hint">善用标点（。！？……）自然控制停顿与重音 · <kbd>Ctrl</kbd> + <kbd>Enter</kbd> 快速生成</p>
+            </div>
+            <span class="mono-tag" id="charCount">0 / 500</span>
+          </div>
+
+          <textarea
+            id="scriptInput"
+            class="script-box"
+            rows="3"
+            maxlength="500"
+            placeholder="输入你想配音的台词，例如：今天晚上的雪下得真安静啊，不如我们一起去看看极光吧。"
+          >今天晚上的雪下得真安静啊，不如我们一起去看看极光吧。</textarea>
+
+          <div class="composer-bar">
+            <div class="composer-controls">
+              <div class="ctrl-group">
+                <span class="ctrl-label">语速</span>
+                <div class="seg-pills" id="speedPills">
+                  <button type="button" data-speed="0.8">0.8x</button>
+                  <button type="button" data-speed="0.9">0.9x</button>
+                  <button type="button" data-speed="1.0" class="active">1.0x</button>
+                  <button type="button" data-speed="1.1">1.1x</button>
+                  <button type="button" data-speed="1.2">1.2x</button>
+                </div>
+              </div>
+
+              <div class="ctrl-group">
+                <span class="ctrl-label">种子</span>
+                <input type="number" id="seedInput" class="input-mini mono" value="42" />
+                <label class="check-pill" title="每次生成自动更换随机种子用于抽卡">
+                  <input type="checkbox" id="randomSeedCheck" checked />
+                  <span>随机抽卡</span>
+                </label>
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-generate" id="btnGenerate">
+              <span class="gen-idle-icon">▶</span>
+              <span class="gen-wave hidden" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span id="genBtnLabel">生成情绪配音</span>
+            </button>
+          </div>
+
+          <div class="status-line" id="genStatusLine">
+            <span class="status-dot" id="genStatusDot"></span>
+            <span id="genStatusText">就绪 · 本地离线推理，无损 WAV 直出</span>
+          </div>
+        </div>
+
+        <!-- 3. Emotion Mixer (Signature Panel) -->
+        <div class="panel emotion-panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">情绪混音台</h2>
+              <p class="panel-hint">音色与情绪完全解耦 · 实时调节 8 维情绪或迁移原片语气</p>
+            </div>
+            <div class="mode-switch" id="emoModeSwitch">
+              <button type="button" data-mode="vector" class="active">8 维向量</button>
+              <button type="button" data-mode="audio">情绪音频迁移</button>
+              <button type="button" data-mode="none">自然跟随</button>
+            </div>
+          </div>
+
+          <!-- Presets row -->
+          <div class="preset-row" id="presetRow"></div>
+
+          <!-- Vector Mode Body -->
+          <div class="emotion-grid" id="emoVectorBody">
+            <div class="radar-card">
+              <svg id="emoRadar" viewBox="0 0 240 240" class="radar-svg" aria-label="8 维情绪雷达图"></svg>
+              <div class="alpha-bar">
+                <div class="alpha-head">
+                  <span>总情绪强度</span>
+                  <span class="mono" id="alphaVal">0.80</span>
+                </div>
+                <input type="range" id="alphaRange" min="0.2" max="1.0" step="0.02" value="0.80" class="studio-range accent" />
+              </div>
+            </div>
+
+            <div class="sliders-col" id="emoSliders"></div>
+          </div>
+
+          <!-- Audio Transfer Mode Body -->
+          <div class="emo-audio-body hidden" id="emoAudioBody">
+            <div class="dropzone" id="emoDropzone">
+              <input type="file" id="emoFileInput" accept=".wav,.mp3,.m4a,.flac,.ogg,.mp4" hidden />
+              <div class="drop-icon">🎙</div>
+              <div class="drop-title" id="emoFileLabel">拖入情绪参考音频（原片片段 / 自己录的一句话），或点击选择</div>
+              <div class="drop-sub">将提取该音频的语气与情绪，驱动上方选中的目标角色音色</div>
+            </div>
+            <div class="alpha-inline">
+              <span>情绪迁移强度</span>
+              <input type="range" id="alphaRangeAudio" min="0.2" max="1.0" step="0.02" value="0.80" class="studio-range accent" />
+              <span class="mono" id="alphaValAudio">0.80</span>
+            </div>
+          </div>
+
+          <!-- Natural Mode Body -->
+          <div class="emo-none-body hidden" id="emoNoneBody">
+            <p>当前为 <strong>自然跟随参考音色</strong> 模式：不施加额外情绪向量，直接还原所选角色参考干声本身的自然语调与情绪。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Rail: Mastering Player + Take History -->
+      <aside class="stage-right">
+        <div class="panel takes-panel">
+          <!-- Sticky Mastering Audio Player -->
+          <div class="player-card">
+            <div class="player-top">
+              <button class="play-orb" id="playerToggle" title="播放 / 暂停">▶</button>
+              <div class="player-info">
+                <div class="player-title" id="playerTitle">尚未选择试听录音</div>
+                <div class="player-sub" id="playerSub">点击下方任意一条试听卡片即可播放</div>
+              </div>
+              <div class="eq-bars" id="playerEq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div class="player-scrub">
+              <span class="mono time-lbl" id="timeCur">0:00</span>
+              <input type="range" id="playerSeek" min="0" max="1000" value="0" class="studio-range seek" />
+              <span class="mono time-lbl" id="timeDur">0:00</span>
+            </div>
+            <audio id="audioEl" preload="metadata"></audio>
+          </div>
+
+          <!-- Filter & Storage Toolbar -->
+          <div class="takes-toolbar">
+            <div class="tab-group" id="historyTabs">
+              <button type="button" data-filter="all" class="active">全部试听 <span class="count" id="countAll">0</span></button>
+              <button type="button" data-filter="fav">已保留 ★ <span class="count" id="countFav">0</span></button>
+            </div>
+            <div class="takes-actions">
+              <span class="mono-muted" id="storageText">0.0 MB</span>
+              <button class="btn btn-danger-ghost btn-xs" id="btnCleanUnkept" title="将未标星的试听安全移入回收站">清理未保留</button>
+            </div>
+          </div>
+
+          <!-- Take Cards List -->
+          <div class="takes-list" id="takesList"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Modal: Import & Trim Voice Reference -->
+  <div class="modal-backdrop hidden" id="refModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>导入并裁剪角色音色</h3>
+        <button class="icon-btn" data-close="refModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="dropzone compact" id="refDropzone">
+          <input type="file" id="refFileInput" accept=".wav,.mp3,.m4a,.flac,.ogg,.mp4" hidden />
+          <div class="drop-title" id="refFileLabel">拖入音视频文件（MP4 / MP3 / M4A / WAV / FLAC），或点击浏览</div>
+          <div class="drop-sub">自动转码归一化为 24 kHz 单声道干声 · 免填参考原文</div>
+        </div>
+
+        <div class="field">
+          <label>角色名称</label>
+          <input type="text" id="refNameInput" class="input" placeholder="例如：男主旁白、热血少年、沉稳解说" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>截取起点（秒）</label>
+            <input type="number" id="refStartInput" class="input mono" value="0" min="0" step="0.5" />
+          </div>
+          <div class="field">
+            <label>截取终点（留空取前 15 秒）</label>
+            <input type="number" id="refEndInput" class="input mono" placeholder="如 10.5" min="0" step="0.5" />
+          </div>
+          <div class="field field-btn">
+            <button class="btn btn-subtle" id="btnPreviewTrim">试听截取段</button>
+          </div>
+        </div>
+
+        <div class="trim-preview hidden" id="trimPreviewBox">
+          <audio id="trimAudioEl" controls class="trim-audio"></audio>
+          <span class="mono-muted" id="trimSecLabel"></span>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" data-close="refModal">取消</button>
+        <button class="btn btn-primary" id="btnSaveRef">保存并加入角色库</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Setup Wizard & Settings -->
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <h3>环境向导与性能设置</h3>
+        <button class="icon-btn" data-close="settingsModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- 3-step live diagnostics -->
+        <div class="diag-grid" id="diagGrid">
+          <div class="diag-card" id="diagGpu">
+            <div class="diag-title">① NVIDIA CUDA 显卡</div>
+            <div class="diag-val">检测中…</div>
+          </div>
+          <div class="diag-card" id="diagPy">
+            <div class="diag-title">② Python 与 indextts</div>
+            <div class="diag-val">检测中…</div>
+          </div>
+          <div class="diag-card" id="diagModel">
+            <div class="diag-title">③ IndexTTS-2 权重</div>
+            <div class="diag-val">检测中…</div>
+          </div>
+        </div>
+
+        <!-- One-click Auto Scan -->
+        <div class="wizard-box">
+          <div class="wizard-row">
+            <div>
+              <div class="wizard-title">已装过 ComfyUI 或本地权重？</div>
+              <div class="wizard-sub">自动扫描本机常见目录，一键接管现有 Python 与模型，无需重复下载。</div>
+            </div>
+            <button class="btn btn-accent btn-sm" id="btnAutoScan">⚡ 自动扫描本机环境</button>
+          </div>
+          <div class="scan-results hidden" id="scanResults"></div>
+        </div>
+
+        <!-- One-click Model Download -->
+        <div class="wizard-box">
+          <div class="wizard-row">
+            <div>
+              <div class="wizard-title">缺少 IndexTTS-2 模型权重？</div>
+              <div class="wizard-sub">直接从官方渠道拉取到下方「模型权重目录」（国内推荐 ModelScope）。</div>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-subtle btn-sm" id="btnDlModelScope">↓ ModelScope 下载</button>
+              <button class="btn btn-ghost btn-sm" id="btnDlHF">↓ HuggingFace</button>
+            </div>
+          </div>
+          <pre class="dl-log hidden" id="dlLog"></pre>
+        </div>
+
+        <!-- Manual Config Fields -->
+        <div class="field">
+          <label>推理 Python 路径（留空则使用当前 Python；或填 ComfyUI 的 python_embeded\python.exe）</label>
+          <input type="text" id="cfgPython" class="input mono" placeholder="留空自动使用当前环境" />
+        </div>
+        <div class="field">
+          <label>IndexTTS-2 模型权重目录（需包含 gpt.pth / s2mel.pth / config.yaml 等）</label>
+          <input type="text" id="cfgModelDir" class="input mono" placeholder="checkpoints" />
+        </div>
+        <div class="field">
+          <label>IndexTTS-2 源码目录（可选：若未 pip 安装 indextts，填官方 index-tts 或 ComfyUI 节点目录）</label>
+          <input type="text" id="cfgRepo" class="input mono" placeholder="可选" />
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>8GB 显存 CPU 卸载优化</label>
+            <select id="cfgLowVram" class="input">
+              <option value="auto">自动（显存 ≤ 10GB 开启 · 推荐）</option>
+              <option value="on">始终开启（省显存防换页）</option>
+              <option value="off">关闭（16GB+ 大显存全驻留）</option>
+            </select>
+          </div>
+          <div class="field field-checks">
+            <label class="check-pill"><input type="checkbox" id="cfgFp16" checked /><span>FP16 半精度</span></label>
+            <label class="check-pill"><input type="checkbox" id="cfgKernel" /><span>CUDA Kernel</span></label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="btnRecheck">重新体检</button>
+        <div class="btn-group">
+          <button class="btn btn-ghost" data-close="settingsModal">关闭</button>
+          <button class="btn btn-primary" id="btnSaveSettings">保存设置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

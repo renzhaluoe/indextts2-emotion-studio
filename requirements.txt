@@ -1,0 +1,12 @@
+# Lightweight Desktop UI & helper dependencies (no heavy web frameworks needed!)
+numpy>=1.24.0
+av>=12.0.0
+send2trash>=1.8.2
+
+# Native frameless-style desktop window using Windows WebView2 (~2 MB, optional;
+# if omitted, studio.py automatically falls back to your default web browser)
+pywebview>=5.1
+
+# Optional one-click model download mirrors (used by the built-in Setup Wizard)
+modelscope>=1.18.0
+huggingface-hub>=0.25.0

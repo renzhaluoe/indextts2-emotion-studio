@@ -1,0 +1,28 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Local user config, references, generated outputs, temp uploads & logs (NEVER commit personal audio!)
+config.json
+custom_refs/
+custom_refs.json
+emo_refs/
+outputs/
+favorites.json
+.tmp_uploads/
+worker.log
+*.log
+
+# Model checkpoints & upstream repo (download via Setup Wizard / download_models.py)
+checkpoints/
+models/
+index-tts/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,9 @@
+{
+  "python_exe": "",
+  "model_dir": "checkpoints",
+  "indextts_repo": "",
+  "low_vram_mode": "auto",
+  "use_fp16": true,
+  "use_cuda_kernel": false,
+  "theme": "dark"
+}
